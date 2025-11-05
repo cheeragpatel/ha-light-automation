@@ -1,0 +1,497 @@
+# Holiday Light Scenes Automation
+# Created: 2025-11-03
+# Feature: 001-holiday-light-scenes
+#
+# This automation system controls outdoor lighting for Halloween, Christmas, 
+# Diwali, and Thanksgiving. It activates holiday-themed scenes at sunset and 
+# restores previous states at sunrise.
+#
+# Requirements:
+# - WLED light: light.spaceship_earth (FairyTwinkle effect)
+# - Hue lights: 12 outdoor lights (5 bollards + 6 spots + 2 garage)
+# - Hue scenes: Pre-created in Hue app (halloween_outdoor, christmas_outdoor, etc.)
+# - Sun integration: For sunset/sunrise triggers
+
+# =============================================================================
+# HALLOWEEN AUTOMATIONS (Priority: P1)
+# Date: October 31st
+# Colors: Orange [255, 165, 0] and Purple [128, 0, 128]
+# =============================================================================
+
+automation:
+  - id: holiday_lights_halloween_activate
+    alias: "Holiday Lights - Halloween Activate"
+    description: "Activate Halloween lighting scene at sunset on October 31st"
+    mode: single
+    trigger:
+      - platform: sun
+        event: sunset
+        offset: "00:00:00"
+    condition:
+      # Must be Halloween (October 31st)
+      - condition: template
+        value_template: "{{ now().month == 10 and now().day == 31 }}"
+      # Double-check sun is below horizon
+      - condition: state
+        entity_id: sun.sun
+        state: "below_horizon"
+    action:
+      # Step 1: Save current state of all lights
+      - service: scene.create
+        data:
+          scene_id: before_halloween_lights
+          snapshot_entities: >
+            {{ expand('light.spaceship_earth',
+                      'light.hue_calla_outdoor_bollard_1',
+                      'light.hue_calla_outdoor_bollard_2',
+                      'light.hue_calla_outdoor_bollard_3',
+                      'light.hue_calla_outdoor_bollard_4',
+                      'light.hue_calla_outdoor_bollard_5',
+                      'light.hue_outdoor_spot_1',
+                      'light.hue_outdoor_spot_2',
+                      'light.hue_outdoor_spot_3',
+                      'light.hue_outdoor_spot_4',
+                      'light.hue_outdoor_spot_5',
+                      'light.hue_outdoor_spot_6',
+                      'light.garage_1',
+                      'light.garage_2')
+               | selectattr('state', 'ne', 'unavailable')
+               | map(attribute='entity_id')
+               | list }}
+      # Step 2: Small delay to ensure scene is created
+      - delay:
+          milliseconds: 200
+      # Step 3: Activate WLED FairyTwinkle with orange color
+      - service: light.turn_on
+        target:
+          entity_id: light.spaceship_earth
+        data:
+          effect: "FairyTwinkle"
+          rgb_color: [255, 165, 0]  # Orange
+          brightness: 255
+      # Step 4: Configure WLED effect intensity and speed
+      - delay:
+          milliseconds: 100
+      - service: number.set_value
+        target:
+          entity_id: number.spaceship_earth_intensity
+        data:
+          value: 200
+        continue_on_error: true
+      - service: number.set_value
+        target:
+          entity_id: number.spaceship_earth_speed
+        data:
+          value: 180
+        continue_on_error: true
+      # Step 5: Activate Hue Halloween colors
+      - service: scene.turn_on
+        target:
+          entity_id: scene.outdoor_landscaping_halloween_outdoor
+        data:
+          transition: 2
+        continue_on_error: true
+
+  - id: holiday_lights_halloween_deactivate
+    alias: "Holiday Lights - Halloween Deactivate"
+    description: "Restore lights to previous state at sunrise after Halloween"
+    mode: single
+    trigger:
+      - platform: sun
+        event: sunrise
+        offset: "00:00:00"
+    condition:
+      # Must be Halloween (October 31st)
+      - condition: template
+        value_template: "{{ now().month == 10 and now().day == 31 }}"
+      # Verify saved scene exists
+      - condition: template
+        value_template: >
+          {{ states.scene.before_halloween_lights is defined }}
+    action:
+      # Restore previous state with smooth transition
+      - service: scene.turn_on
+        target:
+          entity_id: scene.before_halloween_lights
+        data:
+          transition: 3
+        continue_on_error: true
+      # Optional: Clean up temporary scene after restoration
+      - delay:
+          seconds: 5
+      - service: scene.delete
+        data:
+          entity_id: scene.before_halloween_lights
+        continue_on_error: true
+
+# =============================================================================
+# CHRISTMAS AUTOMATIONS (Priority: P2)
+# Date: December 1-31
+# Colors: Red [255, 0, 0], Green [0, 255, 0], White [255, 255, 255]
+# =============================================================================
+
+  - id: holiday_lights_christmas_activate
+    alias: "Holiday Lights - Christmas Activate"
+    description: "Activate Christmas lighting scene at sunset throughout December"
+    mode: single
+    trigger:
+      - platform: sun
+        event: sunset
+        offset: "00:00:00"
+    condition:
+      # Must be December
+      - condition: template
+        value_template: "{{ now().month == 12 }}"
+      # Priority check: Not Halloween (shouldn't overlap but safety check)
+      - condition: template
+        value_template: "{{ not (now().month == 10 and now().day == 31) }}"
+      # Double-check sun is below horizon
+      - condition: state
+        entity_id: sun.sun
+        state: "below_horizon"
+    action:
+      # Step 1: Save current state of all lights
+      - service: scene.create
+        data:
+          scene_id: before_christmas_lights
+          snapshot_entities: >
+            {{ expand('light.spaceship_earth',
+                      'light.hue_calla_outdoor_bollard_1',
+                      'light.hue_calla_outdoor_bollard_2',
+                      'light.hue_calla_outdoor_bollard_3',
+                      'light.hue_calla_outdoor_bollard_4',
+                      'light.hue_calla_outdoor_bollard_5',
+                      'light.hue_outdoor_spot_1',
+                      'light.hue_outdoor_spot_2',
+                      'light.hue_outdoor_spot_3',
+                      'light.hue_outdoor_spot_4',
+                      'light.hue_outdoor_spot_5',
+                      'light.hue_outdoor_spot_6',
+                      'light.garage_1',
+                      'light.garage_2')
+               | selectattr('state', 'ne', 'unavailable')
+               | map(attribute='entity_id')
+               | list }}
+      # Step 2: Small delay to ensure scene is created
+      - delay:
+          milliseconds: 200
+      # Step 3: Activate WLED FairyTwinkle with red color
+      - service: light.turn_on
+        target:
+          entity_id: light.spaceship_earth
+        data:
+          effect: "FairyTwinkle"
+          rgb_color: [255, 0, 0]  # Red
+          brightness: 255
+      # Step 4: Configure WLED effect intensity and speed
+      - delay:
+          milliseconds: 100
+      - service: number.set_value
+        target:
+          entity_id: number.spaceship_earth_intensity
+        data:
+          value: 200
+        continue_on_error: true
+      - service: number.set_value
+        target:
+          entity_id: number.spaceship_earth_speed
+        data:
+          value: 180
+        continue_on_error: true
+      # Step 5: Activate Hue Christmas colors
+      - service: scene.turn_on
+        target:
+          entity_id: scene.outdoor_landscaping_christmas_outdoor
+        data:
+          transition: 2
+        continue_on_error: true
+
+  - id: holiday_lights_christmas_deactivate
+    alias: "Holiday Lights - Christmas Deactivate"
+    description: "Restore lights to previous state at sunrise during December"
+    mode: single
+    trigger:
+      - platform: sun
+        event: sunrise
+        offset: "00:00:00"
+    condition:
+      # Must be December
+      - condition: template
+        value_template: "{{ now().month == 12 }}"
+      # Verify saved scene exists
+      - condition: template
+        value_template: >
+          {{ states.scene.before_christmas_lights is defined }}
+    action:
+      # Restore previous state with smooth transition
+      - service: scene.turn_on
+        target:
+          entity_id: scene.before_christmas_lights
+        data:
+          transition: 3
+        continue_on_error: true
+      # Optional: Clean up temporary scene after restoration
+      - delay:
+          seconds: 5
+      - service: scene.delete
+        data:
+          entity_id: scene.before_christmas_lights
+        continue_on_error: true
+
+# =============================================================================
+# DIWALI AUTOMATIONS (Priority: P3)
+# Date: Variable (configured via input_datetime helpers)
+# Colors: Gold [255, 215, 0], Amber [255, 191, 0], Orange [255, 165, 0]
+# =============================================================================
+
+  - id: holiday_lights_diwali_activate
+    alias: "Holiday Lights - Diwali Activate"
+    description: "Activate Diwali lighting scene at sunset during Diwali period"
+    mode: single
+    trigger:
+      - platform: sun
+        event: sunset
+        offset: "00:00:00"
+    condition:
+      # Must be within Diwali date range
+      - condition: template
+        value_template: >
+          {% set today = now().date() %}
+          {% set start = states('input_datetime.diwali_start_date') | as_datetime | as_local %}
+          {% set end = states('input_datetime.diwali_end_date') | as_datetime | as_local %}
+          {{ start.date() <= today <= end.date() }}
+      # Priority check: Not Halloween
+      - condition: template
+        value_template: "{{ not (now().month == 10 and now().day == 31) }}"
+      # Double-check sun is below horizon
+      - condition: state
+        entity_id: sun.sun
+        state: "below_horizon"
+    action:
+      # Step 1: Save current state of all lights
+      - service: scene.create
+        data:
+          scene_id: before_diwali_lights
+          snapshot_entities: >
+            {{ expand('light.spaceship_earth',
+                      'light.hue_calla_outdoor_bollard_1',
+                      'light.hue_calla_outdoor_bollard_2',
+                      'light.hue_calla_outdoor_bollard_3',
+                      'light.hue_calla_outdoor_bollard_4',
+                      'light.hue_calla_outdoor_bollard_5',
+                      'light.hue_outdoor_spot_1',
+                      'light.hue_outdoor_spot_2',
+                      'light.hue_outdoor_spot_3',
+                      'light.hue_outdoor_spot_4',
+                      'light.hue_outdoor_spot_5',
+                      'light.hue_outdoor_spot_6',
+                      'light.garage_1',
+                      'light.garage_2')
+               | selectattr('state', 'ne', 'unavailable')
+               | map(attribute='entity_id')
+               | list }}
+      # Step 2: Small delay to ensure scene is created
+      - delay:
+          milliseconds: 200
+      # Step 3: Activate WLED FairyTwinkle with golden color
+      - service: light.turn_on
+        target:
+          entity_id: light.spaceship_earth
+        data:
+          effect: "FairyTwinkle"
+          rgb_color: [255, 215, 0]  # Gold
+          brightness: 255
+      # Step 4: Configure WLED effect intensity and speed
+      - delay:
+          milliseconds: 100
+      - service: number.set_value
+        target:
+          entity_id: number.spaceship_earth_intensity
+        data:
+          value: 200
+        continue_on_error: true
+      - service: number.set_value
+        target:
+          entity_id: number.spaceship_earth_speed
+        data:
+          value: 180
+        continue_on_error: true
+      # Step 5: Activate Hue Diwali colors
+      - service: scene.turn_on
+        target:
+          entity_id: scene.outdoor_landscaping_diwali_outdoor
+        data:
+          transition: 2
+        continue_on_error: true
+
+  - id: holiday_lights_diwali_deactivate
+    alias: "Holiday Lights - Diwali Deactivate"
+    description: "Restore lights to previous state at sunrise during Diwali"
+    mode: single
+    trigger:
+      - platform: sun
+        event: sunrise
+        offset: "00:00:00"
+    condition:
+      # Must be within Diwali date range
+      - condition: template
+        value_template: >
+          {% set today = now().date() %}
+          {% set start = states('input_datetime.diwali_start_date') | as_datetime | as_local %}
+          {% set end = states('input_datetime.diwali_end_date') | as_datetime | as_local %}
+          {{ start.date() <= today <= end.date() }}
+      # Verify saved scene exists
+      - condition: template
+        value_template: >
+          {{ states.scene.before_diwali_lights is defined }}
+    action:
+      # Restore previous state with smooth transition
+      - service: scene.turn_on
+        target:
+          entity_id: scene.before_diwali_lights
+        data:
+          transition: 3
+        continue_on_error: true
+      # Optional: Clean up temporary scene after restoration
+      - delay:
+          seconds: 5
+      - service: scene.delete
+        data:
+          entity_id: scene.before_diwali_lights
+        continue_on_error: true
+
+# =============================================================================
+# THANKSGIVING AUTOMATIONS (Priority: P4)
+# Date: 4th Thursday of November
+# Colors: Dark Orange [255, 140, 0], Amber [255, 191, 0], Brown [139, 69, 19]
+# =============================================================================
+
+  - id: holiday_lights_thanksgiving_activate
+    alias: "Holiday Lights - Thanksgiving Activate"
+    description: "Activate Thanksgiving lighting scene at sunset on Thanksgiving"
+    mode: single
+    trigger:
+      - platform: sun
+        event: sunset
+        offset: "00:00:00"
+    condition:
+      # Must be 4th Thursday of November
+      - condition: template
+        value_template: >
+          {% set day = now().day %}
+          {% set weekday = now().weekday() %}
+          {% if now().month == 11 and weekday == 3 %}
+            {% set thursday_count = ((day - 1) // 7) + 1 %}
+            {{ thursday_count == 4 }}
+          {% else %}
+            {{ false }}
+          {% endif %}
+      # Priority checks: Not Halloween or Diwali
+      - condition: template
+        value_template: "{{ not (now().month == 10 and now().day == 31) }}"
+      - condition: template
+        value_template: >
+          {% set today = now().date() %}
+          {% set start = states('input_datetime.diwali_start_date') | as_datetime | as_local %}
+          {% set end = states('input_datetime.diwali_end_date') | as_datetime | as_local %}
+          {{ not (start.date() <= today <= end.date()) }}
+      # Double-check sun is below horizon
+      - condition: state
+        entity_id: sun.sun
+        state: "below_horizon"
+    action:
+      # Step 1: Save current state of all lights
+      - service: scene.create
+        data:
+          scene_id: before_thanksgiving_lights
+          snapshot_entities: >
+            {{ expand('light.spaceship_earth',
+                      'light.hue_calla_outdoor_bollard_1',
+                      'light.hue_calla_outdoor_bollard_2',
+                      'light.hue_calla_outdoor_bollard_3',
+                      'light.hue_calla_outdoor_bollard_4',
+                      'light.hue_calla_outdoor_bollard_5',
+                      'light.hue_outdoor_spot_1',
+                      'light.hue_outdoor_spot_2',
+                      'light.hue_outdoor_spot_3',
+                      'light.hue_outdoor_spot_4',
+                      'light.hue_outdoor_spot_5',
+                      'light.hue_outdoor_spot_6',
+                      'light.garage_1',
+                      'light.garage_2')
+               | selectattr('state', 'ne', 'unavailable')
+               | map(attribute='entity_id')
+               | list }}
+      # Step 2: Small delay to ensure scene is created
+      - delay:
+          milliseconds: 200
+      # Step 3: Activate WLED FairyTwinkle with dark orange color
+      - service: light.turn_on
+        target:
+          entity_id: light.spaceship_earth
+        data:
+          effect: "FairyTwinkle"
+          rgb_color: [255, 140, 0]  # Dark Orange
+          brightness: 255
+      # Step 4: Configure WLED effect intensity and speed
+      - delay:
+          milliseconds: 100
+      - service: number.set_value
+        target:
+          entity_id: number.spaceship_earth_intensity
+        data:
+          value: 200
+        continue_on_error: true
+      - service: number.set_value
+        target:
+          entity_id: number.spaceship_earth_speed
+        data:
+          value: 180
+        continue_on_error: true
+      # Step 5: Activate Hue Thanksgiving colors
+      - service: scene.turn_on
+        target:
+          entity_id: scene.outdoor_landscaping_thanksgiving_outdoor
+        data:
+          transition: 2
+        continue_on_error: true
+
+  - id: holiday_lights_thanksgiving_deactivate
+    alias: "Holiday Lights - Thanksgiving Deactivate"
+    description: "Restore lights to previous state at sunrise after Thanksgiving"
+    mode: single
+    trigger:
+      - platform: sun
+        event: sunrise
+        offset: "00:00:00"
+    condition:
+      # Must be 4th Thursday of November
+      - condition: template
+        value_template: >
+          {% set day = now().day %}
+          {% set weekday = now().weekday() %}
+          {% if now().month == 11 and weekday == 3 %}
+            {% set thursday_count = ((day - 1) // 7) + 1 %}
+            {{ thursday_count == 4 }}
+          {% else %}
+            {{ false }}
+          {% endif %}
+      # Verify saved scene exists
+      - condition: template
+        value_template: >
+          {{ states.scene.before_thanksgiving_lights is defined }}
+    action:
+      # Restore previous state with smooth transition
+      - service: scene.turn_on
+        target:
+          entity_id: scene.before_thanksgiving_lights
+        data:
+          transition: 3
+        continue_on_error: true
+      # Optional: Clean up temporary scene after restoration
+      - delay:
+          seconds: 5
+      - service: scene.delete
+        data:
+          entity_id: scene.before_thanksgiving_lights
+        continue_on_error: true

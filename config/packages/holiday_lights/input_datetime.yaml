@@ -1,0 +1,16 @@
+# Input DateTime Helpers for Holiday Light Automation
+# Created: 2025-11-03
+# Purpose: Variable date configuration for holidays like Diwali
+
+input_datetime:
+  diwali_start_date:
+    name: Diwali Start Date
+    has_date: true
+    has_time: false
+    icon: mdi:calendar-star
+  
+  diwali_end_date:
+    name: Diwali End Date
+    has_date: true
+    has_time: false
+    icon: mdi:calendar-star

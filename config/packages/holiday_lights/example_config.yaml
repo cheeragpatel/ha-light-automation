@@ -1,0 +1,231 @@
+# Example Configuration for Holiday Light Automation
+# Copy relevant sections to your Home Assistant configuration
+
+# ============================================================================
+# OPTION 1: Using Packages (Recommended)
+# ============================================================================
+# Add to configuration.yaml:
+
+homeassistant:
+  packages: !include_dir_named packages
+
+# Then place automations.yaml and input_datetime.yaml in:
+# config/packages/holiday_lights/
+
+# ============================================================================
+# OPTION 2: Include in Main Configuration
+# ============================================================================
+# If not using packages, add these includes to configuration.yaml:
+
+automation: !include_dir_merge_list automations/
+input_datetime: !include input_datetime.yaml
+
+# Then create:
+# - config/automations/holiday_lights.yaml (copy from automations.yaml)
+# - config/input_datetime.yaml (copy input_datetime section)
+
+# ============================================================================
+# REQUIRED: Set Diwali Dates Annually
+# ============================================================================
+# Update these dates each year in the UI or directly in input_datetime.yaml
+
+# Diwali 2025: November 1-5, 2025
+# Diwali 2026: October 21-25, 2026
+# Diwali 2027: November 9-13, 2027
+
+# Set via UI:
+# Settings → Devices & Services → Helpers → Diwali Start/End Date
+
+# ============================================================================
+# CUSTOMIZATION: Adjust Sunset/Sunrise Timing
+# ============================================================================
+# To start lights earlier, modify offset in automations:
+
+# Example: Start 30 minutes before sunset
+triggers:
+  - trigger: sun
+    event: sunset
+    offset: "-00:30:00"
+
+# Example: Keep lights on 1 hour after sunrise
+triggers:
+  - trigger: sun
+    event: sunrise
+    offset: "01:00:00"
+
+# ============================================================================
+# CUSTOMIZATION: WLED Effect Settings
+# ============================================================================
+# Adjust these values in automations for different visual effects:
+
+# Brightness: 0-255 (default: 255)
+brightness: 200  # Slightly dimmer
+
+# Intensity: 0-255 (default: 200)
+value: 180  # More subtle twinkling
+
+# Speed: 0-255 (default: 180)
+value: 120  # Slower effect
+
+# ============================================================================
+# CUSTOMIZATION: Add More Holidays
+# ============================================================================
+# Copy an existing automation and modify:
+# 1. Change automation ID and alias
+# 2. Update date condition template
+# 3. Change RGB color for WLED
+# 4. Create new Hue scene in Hue app
+# 5. Update scene entity_id
+
+# Example: Valentine's Day (February 14)
+- id: holiday_lights_valentines_activate
+  alias: "Holiday Lights - Valentines Activate"
+  triggers:
+    - trigger: sun
+      event: sunset
+  conditions:
+    - condition: template
+      value_template: "{{ now().month == 2 and now().day == 14 }}"
+  actions:
+    - action: light.turn_on
+      target:
+        entity_id: light.spaceship_earth
+      data:
+        effect: "FairyTwinkle"
+        rgb_color: [255, 20, 147]  # Deep Pink
+        brightness: 255
+    - action: scene.turn_on
+      target:
+        entity_id: scene.valentines_outdoor
+
+# ============================================================================
+# OPTIONAL: Tracking Helper
+# ============================================================================
+# Add to input_boolean.yaml to track active holiday state:
+
+input_boolean:
+  holiday_lights_active:
+    name: Holiday Lights Active
+    icon: mdi:string-lights
+    initial: false
+
+# Then add to activation automations:
+- action: input_boolean.turn_on
+  target:
+    entity_id: input_boolean.holiday_lights_active
+
+# And to deactivation automations:
+- action: input_boolean.turn_off
+  target:
+    entity_id: input_boolean.holiday_lights_active
+
+# ============================================================================
+# OPTIONAL: Notifications
+# ============================================================================
+# Get notified when holiday lights activate:
+
+# Add to activation automation actions:
+- action: notify.mobile_app_your_phone
+  data:
+    title: "🎃 Holiday Lights"
+    message: "Halloween lighting activated at sunset"
+
+# ============================================================================
+# OPTIONAL: Manual Control Dashboard Card
+# ============================================================================
+# Add to your dashboard for manual control:
+
+type: entities
+title: Holiday Lights
+entities:
+  - entity: automation.holiday_lights_halloween_activate
+    name: Halloween (Auto)
+  - entity: automation.holiday_lights_christmas_activate
+    name: Christmas (Auto)
+  - entity: automation.holiday_lights_diwali_activate
+    name: Diwali (Auto)
+  - entity: automation.holiday_lights_thanksgiving_activate
+    name: Thanksgiving (Auto)
+  - entity: input_datetime.diwali_start_date
+    name: Diwali Start
+  - entity: input_datetime.diwali_end_date
+    name: Diwali End
+  - type: button
+    name: Activate Halloween Scene
+    tap_action:
+      action: call-service
+      service: scene.turn_on
+      target:
+        entity_id: scene.halloween_outdoor
+  - type: button
+    name: Activate Christmas Scene
+    tap_action:
+      action: call-service
+      service: scene.turn_on
+      target:
+        entity_id: scene.christmas_outdoor
+
+# ============================================================================
+# TROUBLESHOOTING: Test Date Conditions
+# ============================================================================
+# Use Developer Tools → Template to test date logic:
+
+# Test current date matches Halloween:
+{{ now().month == 10 and now().day == 31 }}
+
+# Test current date is in December:
+{{ now().month == 12 }}
+
+# Test Thanksgiving calculation (4th Thursday of November):
+{% set day = now().day %}
+{% set weekday = now().weekday() %}
+{% if now().month == 11 and weekday == 3 %}
+  {% set thursday_count = ((day - 1) // 7) + 1 %}
+  {{ thursday_count == 4 }}
+{% else %}
+  {{ false }}
+{% endif %}
+
+# Test Diwali date range:
+{% set today = now().date() %}
+{% set start = states('input_datetime.diwali_start_date') | as_datetime | as_local %}
+{% set end = states('input_datetime.diwali_end_date') | as_datetime | as_local %}
+{{ start.date() <= today <= end.date() }}
+
+# ============================================================================
+# ENTITY ID REFERENCE
+# ============================================================================
+# Update these if your entity IDs differ:
+
+# WLED:
+light.spaceship_earth
+number.spaceship_earth_intensity
+number.spaceship_earth_speed
+
+# Hue Scenes:
+scene.halloween_outdoor
+scene.christmas_outdoor
+scene.diwali_outdoor
+scene.thanksgiving_outdoor
+
+# Hue Lights (12 total):
+light.hue_calla_bollard_1
+light.hue_calla_bollard_2
+light.hue_calla_bollard_3
+light.hue_calla_bollard_4
+light.hue_calla_bollard_5
+light.hue_outdoor_spot_1
+light.hue_outdoor_spot_2
+light.hue_outdoor_spot_3
+light.hue_outdoor_spot_4
+light.hue_outdoor_spot_5
+light.hue_outdoor_spot_6
+light.garage_light_1
+light.garage_light_2
+
+# Input Helpers:
+input_datetime.diwali_start_date
+input_datetime.diwali_end_date
+
+# Sun:
+sun.sun

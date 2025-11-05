@@ -1,0 +1,8 @@
+# Python dependencies for holiday light automation setup scripts
+
+# HTTP library for Philips Hue API v2 interaction
+requests>=2.31.0
+
+# Optional: Development dependencies
+# pytest>=7.0.0  # For testing
+# black>=22.0.0  # For code formatting

@@ -1,0 +1,233 @@
+# Holiday Light Scenes - Helper Scripts
+# Created: 2025-11-03
+# Feature: 001-holiday-light-scenes
+#
+# Scripts to create dynamic Hue scenes via Hue API
+# Uses hue.activate_scene service with dynamic mode for color cycling
+# Requires Hue integration configured with scenes created in Hue app
+
+# =============================================================================
+# DYNAMIC HUE SCENE ACTIVATION SCRIPTS
+# =============================================================================
+# Note: These scripts use the Hue API to activate dynamic scenes.
+# Dynamic scenes allow palette-based color cycling for animated effects.
+# Update "group_name" to match your Hue room/zone name (e.g., "Outdoor", "Landscaping")
+
+# - Uses fallback RGB patterns if dynamic mode fails
+# - Speed values: 40-50 (lower = slower transitions)
+
+script:
+  create_halloween_hue_scene:
+    alias: "Activate Halloween Dynamic Scene"
+    description: "Activate dynamic Halloween scene with orange/purple palette cycling"
+    mode: single
+    sequence:
+      # Try to activate existing dynamic scene via Hue API
+      - service: hue.activate_scene
+        data:
+          group_name: "Outdoor Landscaping"
+          scene_name: "Halloween Outdoor"
+          dynamic: true
+          speed: 50
+          brightness: 254
+        continue_on_error: true
+      
+      # Fallback: If dynamic scene doesn't exist, create static color pattern
+      - service: light.turn_on
+        target:
+          entity_id:
+            - light.hue_calla_outdoor_bollard_1
+            - light.hue_calla_outdoor_bollard_3
+            - light.hue_calla_outdoor_bollard_5
+            - light.hue_outdoor_spot_1
+            - light.hue_outdoor_spot_3
+            - light.hue_outdoor_spot_5
+        data:
+          rgb_color: [255, 165, 0]  # Orange
+          brightness: 254
+          transition: 2
+        continue_on_error: true
+      
+      - service: light.turn_on
+        target:
+          entity_id:
+            - light.hue_calla_outdoor_bollard_2
+            - light.hue_calla_outdoor_bollard_4
+            - light.hue_outdoor_spot_2
+            - light.hue_outdoor_spot_4
+            - light.hue_outdoor_spot_6
+            - light.garage_1
+            - light.garage_2
+        data:
+          rgb_color: [128, 0, 128]  # Purple
+          brightness: 254
+          transition: 2
+        continue_on_error: true
+
+  create_christmas_hue_scene:
+    alias: "Activate Christmas Dynamic Scene"
+    description: "Activate dynamic Christmas scene with red/green/white palette cycling"
+    mode: single
+    sequence:
+      # Try to activate existing dynamic scene via Hue API
+      - service: hue.activate_scene
+        data:
+          group_name: "Outdoor Landscaping"
+          scene_name: "Christmas Outdoor"
+          dynamic: true
+          speed: 50
+          brightness: 254
+        continue_on_error: true
+      
+      # Fallback: Create static Christmas color pattern
+      - service: light.turn_on
+        target:
+          entity_id:
+            - light.hue_calla_outdoor_bollard_1
+            - light.hue_calla_outdoor_bollard_2
+            - light.hue_calla_outdoor_bollard_3
+            - light.hue_calla_outdoor_bollard_4
+            - light.hue_calla_outdoor_bollard_5
+            - light.garage_1
+            - light.garage_2
+        data:
+          rgb_color: [255, 0, 0]  # Red
+          brightness: 254
+          transition: 2
+        continue_on_error: true
+      
+      - service: light.turn_on
+        target:
+          entity_id:
+            - light.hue_outdoor_spot_1
+            - light.hue_outdoor_spot_3
+            - light.hue_outdoor_spot_5
+        data:
+          rgb_color: [0, 255, 0]  # Green
+          brightness: 254
+          transition: 2
+        continue_on_error: true
+      
+      - service: light.turn_on
+        target:
+          entity_id:
+            - light.hue_outdoor_spot_2
+            - light.hue_outdoor_spot_4
+            - light.hue_outdoor_spot_6
+        data:
+          rgb_color: [255, 255, 255]  # White
+          brightness: 254
+          transition: 2
+        continue_on_error: true
+
+  create_diwali_hue_scene:
+    alias: "Activate Diwali Dynamic Scene"
+    description: "Activate dynamic Diwali scene with gold/amber/orange palette cycling"
+    mode: single
+    sequence:
+      # Try to activate existing dynamic scene via Hue API
+      - service: hue.activate_scene
+        data:
+          group_name: "Outdoor Landscaping"
+          scene_name: "Diwali Outdoor"
+          dynamic: true
+          speed: 40
+          brightness: 254
+        continue_on_error: true
+      
+      # Fallback: Create static warm golden pattern
+      - service: light.turn_on
+        target:
+          entity_id:
+            - light.hue_calla_outdoor_bollard_1
+            - light.hue_calla_outdoor_bollard_4
+            - light.hue_outdoor_spot_1
+            - light.hue_outdoor_spot_4
+            - light.garage_1
+            - light.garage_2
+        data:
+          rgb_color: [255, 215, 0]  # Gold
+          brightness: 254
+          transition: 2
+        continue_on_error: true
+      
+      - service: light.turn_on
+        target:
+          entity_id:
+            - light.hue_calla_outdoor_bollard_2
+            - light.hue_calla_outdoor_bollard_5
+            - light.hue_outdoor_spot_2
+            - light.hue_outdoor_spot_5
+        data:
+          rgb_color: [255, 191, 0]  # Amber
+          brightness: 254
+          transition: 2
+        continue_on_error: true
+      
+      - service: light.turn_on
+        target:
+          entity_id:
+            - light.hue_calla_outdoor_bollard_3
+            - light.hue_outdoor_spot_3
+            - light.hue_outdoor_spot_6
+        data:
+          rgb_color: [255, 165, 0]  # Orange
+          brightness: 254
+          transition: 2
+        continue_on_error: true
+
+  create_thanksgiving_hue_scene:
+    alias: "Activate Thanksgiving Dynamic Scene"
+    description: "Activate dynamic Thanksgiving scene with autumn palette cycling"
+    mode: single
+    sequence:
+      # Try to activate existing dynamic scene via Hue API
+      - service: hue.activate_scene
+        data:
+          group_name: "Outdoor Landscaping"
+          scene_name: "Thanksgiving Outdoor"
+          dynamic: true
+          speed: 45
+          brightness: 254
+        continue_on_error: true
+      
+      # Fallback: Create static autumn color pattern
+      - service: light.turn_on
+        target:
+          entity_id:
+            - light.hue_calla_outdoor_bollard_1
+            - light.hue_calla_outdoor_bollard_3
+            - light.hue_calla_outdoor_bollard_5
+            - light.hue_outdoor_spot_1
+            - light.hue_outdoor_spot_3
+            - light.hue_outdoor_spot_5
+        data:
+          rgb_color: [255, 140, 0]  # Dark Orange
+          brightness: 254
+          transition: 2
+        continue_on_error: true
+      
+      - service: light.turn_on
+        target:
+          entity_id:
+            - light.hue_calla_outdoor_bollard_2
+            - light.hue_calla_outdoor_bollard_4
+            - light.hue_outdoor_spot_2
+            - light.hue_outdoor_spot_4
+            - light.garage_1
+            - light.garage_2
+        data:
+          rgb_color: [255, 191, 0]  # Amber
+          brightness: 254
+          transition: 2
+        continue_on_error: true
+      
+      - service: light.turn_on
+        target:
+          entity_id:
+            - light.hue_outdoor_spot_6
+        data:
+          rgb_color: [139, 69, 19]  # Brown
+          brightness: 254
+          transition: 2
+        continue_on_error: true
